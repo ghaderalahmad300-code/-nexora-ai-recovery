@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXORA AI - استعادة كلمة المرور</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #080d20, #17113c, #25104b);
+      color: white;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 400px;
+      padding: 32px 24px;
+      background: #11182c;
+      border: 1px solid #5543a8;
+      border-radius: 22px;
+      text-align: center;
+      box-shadow: 0 0 30px #542b9633;
+    }
+
+    .logo {
+      font-size: 30px;
+      font-weight: bold;
+      color: #a88bff;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin-bottom: 12px;
+    }
+
+    p {
+      color: #b9bfd3;
+      line-height: 1.7;
+    }
+
+    input {
+      width: 100%;
+      padding: 15px;
+      margin: 10px 0;
+      border: 1px solid #51477d;
+      border-radius: 10px;
+      background: #202941;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #6545d9, #2589e8);
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #message {
+      margin-top: 18px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="logo">NEXORA AI</div>
+
+    <h2>استعادة كلمة المرور</h2>
+
+    <p>أدخل كلمة المرور الجديدة لحسابك.</p>
+
+    <input
+      type="password"
+      id="password"
+      placeholder="كلمة المرور الجديدة"
+    >
+
+    <input
+      type="password"
+      id="confirmPassword"
+      placeholder="تأكيد كلمة المرور"
+    >
+
+    <button id="saveButton" onclick="changePassword()">
+      حفظ كلمة المرور
+    </button>
+
+    <div id="message"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL =
+      "https://kjowgrvvtcroqqhsqmzc.supabase.co";
+
+    const SUPABASE_ANON_KEY =
+      "sb_publishable_3eptVCA8nOJ6KmWvGlXJVQ_RmC9sgKo";
+
+    const supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+
+    const message = document.getElementById("message");
+
+    async function verifyRecovery() {
+      const params = new URLSearchParams(
+        window.location.search
+      );
+
+      const tokenHash = params.get("token_hash");
+
+      if (tokenHash) {
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: "recovery"
+        });
+
+        if (error) {
+          message.textContent = "رابط الاستعادة غير صالح أو منتهي.";
+          return;
+        }
+
+        message.textContent = "تم التحقق. أدخل كلمة المرور الجديدة.";
+        return;
+      }
+
+      const hash = new URLSearchParams(
+        window.location.hash.substring(1)
+      );
+
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken
+        });
+
+        if (error) {
+          message.textContent = "تعذر التحقق من رابط الاستعادة.";
+          return;
+        }
+
+        message.textContent = "تم التحقق. أدخل كلمة المرور الجديدة.";
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+
+      if (!data.session) {
+        message.textContent = "يرجى فتح رابط استعادة صالح من بريدك.";
+      }
+    }
+
+    async function changePassword() {
+      const password =
+        document.getElementById("password").value;
+
+      const confirmPassword =
+        document.getElementById("confirmPassword").value;
+
+      if (password.length < 8) {
+        message.textContent =
+          "كلمة المرور يجب أن تكون 8 أحرف على الأقل.";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        message.textContent = "كلمتا المرور غير متطابقتين.";
+        return;
+      }
+
+      const button = document.getElementById("saveButton");
+      button.disabled = true;
+      button.textContent = "جارٍ الحفظ...";
+
+      const { error } = await supabase.auth.updateUser({
+        password: password
+      });
+
+      if (error) {
+        message.textContent = "حدث خطأ: " + error.message;
+        button.disabled = false;
+        button.textContent = "حفظ كلمة المرور";
+        return;
+      }
+
+      message.textContent =
+        "تم تغيير كلمة المرور بنجاح! يمكنك العودة إلى NEXORA AI.";
+
+      button.textContent = "تم بنجاح";
+    }
+
+    verifyRecovery();
+  </script>
+</body>
+      </html>
+      
